@@ -6,8 +6,6 @@ A Telegram bot that checks whether an email address has appeared in a **known da
 ![Telegram](https://img.shields.io/badge/Telegram-Bot-26A5E4?logo=telegram&logoColor=white)
 ![SQLite](https://img.shields.io/badge/SQLite-003B57?logo=sqlite&logoColor=white)
 
-> 🇸🇾 Arabic documentation: [README.ar.md](README.ar.md)
-
 ---
 
 ## Why this project
