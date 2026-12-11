@@ -1,92 +1,103 @@
-# Breach Monitor Bot
+# 🔐 Breach Monitor Bot
 
-بوت تيليجرام: تبعتله إيميل، بيرجعلك تقرير إذا هالإيميل ظهر بأي تسريب بيانات معروف —
-مع خيار اشتراك مدفوع للمراقبة المستمرة وتنبيه فوري عند تسريب جديد.
+A Telegram bot that checks whether an email address has appeared in a **known data breach**, and offers paid continuous monitoring with an instant alert when a new breach appears.
 
-## كيف بيشتغل
+![Python](https://img.shields.io/badge/Python-3.10+-3776AB?logo=python&logoColor=white)
+![Telegram](https://img.shields.io/badge/Telegram-Bot-26A5E4?logo=telegram&logoColor=white)
+![SQLite](https://img.shields.io/badge/SQLite-003B57?logo=sqlite&logoColor=white)
 
-### الفحص المجاني (فوري، بدون اشتراك)
+> 🇸🇾 Arabic documentation: [README.ar.md](README.ar.md)
 
-1. المستخدم يبعت `/start` فيطلع له شرح مختصر.
-2. يبعت إيميله كنص عادي.
-3. البوت يتحقق من شكل الإيميل، وبعدين يسأل [XposedOrNot](https://xposedornot.com) —
-   خدمة عامة ومجانية لفحص التسريبات — إذا هالإيميل ظهر بأي تسريب معروف.
-4. يرجّع تقرير بالعربي: أسماء التسريبات إذا في، ونصايح أمان عملية.
+---
 
-الإيميل بيتبعت لحظياً للفحص وما بينخزن بهاد المسار — هاد مهم للخصوصية (GDPR).
-فيه حد أقصى 15 ثانية بين فحصين لنفس المحادثة، حتى ما حدا يقدر يضرب الـ API المجاني
-بطلبات متلاحقة.
+## Why this project
 
-### الاشتراك المدفوع (مراقبة مستمرة)
+Leaked credentials are one of the most common starting points for account takeover and phishing. Most people never find out their email was part of a breach. This bot makes the check as simple as sending a message, and explains in plain language what to do next. The replies are in Arabic, for users who are not served well by English-only tools.
 
-- `/subscribe` — يعرض خطتين وبيدفع المستخدم عبر **Telegram Stars** (نظام دفع مدمج
-  بتيليجرام، ما بيحتاج حساب تاجر خارجي حتى نجربه):
-  - **فردي** — 100⭐/شهر، مراقبة إيميل واحد.
-  - **شركات** — 500⭐/شهر، مراقبة لحد 10 إيميلات (بديل عملي عن "فحص نطاق كامل"،
-    لأنه فحص الدومين بذاته بـ XposedOrNot بيحتاج مفتاح مدفوع وتوثيق ملكية الدومين
-    مسبقاً — غير عملي كخطوة أولى. المستخدم هون بس بيعطينا إيميلات فريقه واحد واحد).
-- بعد الدفع، المستخدم يضيف الإيميلات يلي بدو مراقبتها بالأمر `/watch email@example.com`
-  (وممكن يشيل وحدة بـ `/unwatch email@example.com`).
-- `/mystatus` — يعرض حالة الاشتراك، تاريخ الانتهاء، والإيميلات المراقبة.
-- كل يوم الساعة 9 صباحاً (UTC)، البوت يعيد فحص كل الإيميلات المراقبة، ويقارن
-  النتيجة بآخر فحص محفوظ، وإذا في تسريب جديد يرسل تنبيه فوري بالمحادثة.
-- الاشتراك ما بيتجدد تلقائياً (Telegram Stars بهاي المكتبة ما بتدعم خصم دوري
-  تلقائي) — لما ينتهي، البوت يبعت تنبيه وحدة ويوقف المراقبة لحد ما يجدد بـ `/subscribe`.
+## Features
 
-بيانات الاشتراكات والإيميلات المراقبة (وآخر تسريب معروف لكل وحدة، للمقارنة) متخزنة
-محلياً بملف `subscriptions.db` (SQLite) — ما بيترفع لـ git.
+### Free check (instant, no account)
+1. The user sends `/start` and gets a short introduction.
+2. The user sends an email address as a plain message.
+3. The bot validates the format, then queries [XposedOrNot](https://xposedornot.com), a free public breach database.
+4. The bot replies with the names of any breaches found, plus practical advice: change the password, enable 2FA, and stop reusing passwords.
 
-### حذف البيانات (GDPR)
+### Paid monitoring (Telegram Stars)
+| Plan | Price | Emails watched |
+|---|---|---|
+| Individual | 100 ⭐ / 30 days | 1 |
+| Company | 500 ⭐ / 30 days | up to 10 |
 
-`/deletemydata` — يمسح الاشتراك وكل الإيميلات المراقبة نهائياً من قاعدة البيانات،
-بعد تأكيد بضغطة زر واحدة. مهم لأي مستخدم بده يمارس حقه بـ "الحذف الكامل" لبياناته.
+- `/subscribe`: choose a plan and pay with **Telegram Stars**, Telegram's built-in payment system (no external merchant account needed)
+- `/watch <email>` and `/unwatch <email>`: add or remove a watched address
+- `/mystatus`: subscription status, expiry date and watched addresses
+- **Daily re-check at 09:00 UTC**: every watched address is checked again and compared with the last stored result. If a *new* breach appears, the user gets an alert immediately.
+- Renewing early extends the current period instead of restarting it, so no paid days are lost.
+- Subscriptions do not auto-renew. When one expires, the user is notified once and monitoring stops.
 
-## التشغيل محلياً
+### Data deletion (GDPR)
+`/deletemydata` permanently erases the subscription and all watched addresses after a one-tap confirmation.
 
-1. اعمل بوت جديد عن طريق [@BotFather](https://t.me/BotFather) على تيليجرام واخد الـ token.
-2. ثبّت المتطلبات:
+## Security & privacy by design
 
+| Measure | Why it matters |
+|---|---|
+| **No storage on free checks.** The email is only sent to the lookup API. | Data minimisation: nothing is kept unless the user subscribes. |
+| **Rate limiting.** One free check per chat every 15 seconds. | Protects the free upstream API from abuse and scripted mass lookups. |
+| **Input validation.** Email format is checked before any lookup. | Rejects junk input early. |
+| **Secrets in `.env`.** The bot token is never in the code, and `.env` is excluded by `.gitignore`. | Prevents credentials from leaking through the repository. |
+| **Local DB excluded from git.** `subscriptions.db` is in `.gitignore`. | Personal data never ends up on GitHub. |
+| **Right to erasure.** `/deletemydata` | GDPR compliance. |
+| **Trusted public data source.** The bot uses XposedOrNot only. | The bot never handles stolen data directly. |
+
+## Architecture
+
+```
+breach-monitor-bot/
+├── bot.py            # Telegram layer: commands, payments, free check, daily job
+├── breach_check.py   # Breach lookup (provider can be swapped without touching the bot)
+├── db.py             # SQLite storage: subscriptions + watched emails
+├── payments.py       # Plan catalogue and prices (Telegram Stars)
+├── requirements.txt
+└── .env.example      # Template for the bot token
+```
+
+The breach lookup is kept separate from the bot logic, so the data provider can later be swapped (for example to the paid HaveIBeenPwned API) by changing a single module.
+
+## Run it locally
+
+1. Create a bot with [@BotFather](https://t.me/BotFather) and copy its token.
+2. Install the dependencies:
    ```bash
    pip install -r requirements.txt
    ```
-
-3. انسخ `.env.example` إلى `.env` وحط فيه الـ token:
-
+3. Create your `.env` file and put the token in it:
    ```bash
    cp .env.example .env
    ```
-
-4. شغّل البوت:
-
+4. Start the bot:
    ```bash
    python bot.py
    ```
+5. Open the bot in Telegram and send `/start`.
 
-5. افتح البوت على تيليجرام وابعتله `/start`.
+`subscriptions.db` is created automatically on first run.
 
-⚠️ الملف `subscriptions.db` بينبني تلقائياً بأول تشغيل بنفس المجلد.
+## Known limitations & roadmap
 
-## البنية
+- **Hosting:** the bot currently runs only while the local machine is on. For 24/7 operation it needs a server (Railway, Render or a VPS).
+- **Database encryption:** `subscriptions.db` is not encrypted at rest. Before any real launch, disk and file permissions on the host must be hardened.
+- **Pricing:** plan prices are placeholders until tested with real users.
+- **Privacy policy:** a clear privacy policy is required before public launch, since the bot stores emails for subscribers.
+- **Planned:** phishing link checks, a WhatsApp version, monthly reports and a subscriber dashboard.
 
-- `bot.py` — منطق البوت والردود (طبقة تيليجرام: أوامر، دفع، الفحص المجاني، الجدولة اليومية).
-- `breach_check.py` — منطق الفحص، منفصل عن تيليجرام حتى نقدر نبدّل المزوّد
-  لاحقاً (مثلاً HaveIBeenPwned المدفوع) بدون ما نلمس كود البوت.
-- `db.py` — تخزين SQLite للاشتراكات والإيميلات المراقبة.
-- `payments.py` — تعريف الخطط والأسعار (Telegram Stars) — عدّل الأرقام هون بس.
+## What I learned
 
-## الخطوات الجاية
+- Building a Telegram bot with `python-telegram-bot`, including scheduled jobs and in-app payments
+- Designing for **privacy and GDPR** from the start: data minimisation and the right to erasure
+- Applying basic **abuse protection** (rate limiting, input validation) to a public-facing service
+- Keeping secrets out of version control
 
-- **المرحلة ٣**: فحص روابط فيشينغ، نسخة واتساب، تقرير شهري، لوحة تحكم للمشتركين.
-- **اختبار حقيقي**: الأسعار والخطط بـ `payments.py` أرقام مبدئية — لازم نجربها مع
-  مستخدمين حقيقيين قبل ما نعتمدها نهائياً.
-- **الاستضافة**: البوت هلق بيشتغل بس لما جهازك مفتوح. حتى يشتغل ٢٤/٧ للمستخدمين
-  الحقيقيين، لازم ينرفع على سيرفر (Railway/Render/VPS) بدل ما يضل شغال محلياً.
-- **تشفير قاعدة البيانات**: `subscriptions.db` حالياً نص عادي غير مشفّر — كافي
-  للتجربة، بس قبل أي إطلاق فعلي لازم نأمّن القرص/الصلاحيات على أي سيرفر يستضيفه.
+---
 
-## ملاحظة أخلاقية/قانونية
-
-البوت بيستخدم خدمة عامة موثوقة (XposedOrNot) بدل التعامل المباشر مع أي بيانات مسروقة.
-الفحص المجاني ما بينخزن الإيميل. المراقبة المستمرة (بعد اشتراك) بتخزن الإيميل والتسريبات
-المعروفة له بقاعدة بيانات محلية — هاد لازم يترافق بسياسة خصوصية واضحة للمستخدمين قبل أي
-إطلاق فعلي، بما إنه المشروع موجّه جزئياً من ألمانيا (GDPR).
+**Author:** Hamza Yassouf · [Portfolio](https://hamzayassouf.github.io) · [GitHub](https://github.com/hamzayassouf)
